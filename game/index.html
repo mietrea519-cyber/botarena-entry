@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — replayable duel arena for autonomous bots</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; background:#0b1020; color:#e8ecf8; }
+  header { display:flex; align-items:center; gap:18px; padding:8px 22px; background:#121a33; border-bottom:3px solid #2dd4bf; }
+  .logo { font-size:30px; font-weight:900; letter-spacing:.5px; }
+  .logo span { color:#2dd4bf; }
+  .tag { color:#9fb0d8; font-size:13px; max-width:340px; line-height:1.35; }
+  nav { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  nav button, .btn { background:#1c2747; color:#e8ecf8; border:1px solid #3b4a7a; border-radius:9px; padding:9px 15px; font-size:15px; font-weight:700; cursor:pointer; }
+  nav button.active { background:#2dd4bf; color:#06231f; border-color:#2dd4bf; }
+  .btn.primary { background:#f59e0b; color:#2a1800; border-color:#f59e0b; }
+  .btn:hover, nav button:hover { filter:brightness(1.15); }
+  main { padding:10px 22px; max-width:1400px; margin:0 auto; }
+  .screen { display:none; } .screen.active { display:block; }
+  .grid { display:grid; grid-template-columns:300px 1fr 330px; gap:16px; align-items:start; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  .card { background:#141d38; border:1px solid #2c3a66; border-radius:14px; padding:13px; }
+  .card h2 { margin:0 0 10px; font-size:20px; } .card h3 { margin:14px 0 8px; font-size:16px; color:#9fb0d8; }
+  label { display:block; font-size:13px; color:#9fb0d8; margin:10px 0 4px; font-weight:700; }
+  select, input[type=text], textarea { width:100%; background:#0b1020; color:#e8ecf8; border:1px solid #3b4a7a; border-radius:8px; padding:9px; font-size:15px; }
+  textarea { font-family:Consolas, monospace; font-size:12px; min-height:110px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .rules { font-size:13px; line-height:1.55; color:#c6d2f2; background:#0e1730; border-left:4px solid #f59e0b; padding:10px 12px; border-radius:8px; margin-top:14px; }
+  .versus { display:grid; grid-template-columns:1fr 150px 1fr; gap:14px; align-items:stretch; }
+  .botcard { border-radius:14px; padding:11px; text-align:center; border:2px solid; }
+  .botcard.a { background:#0c2b33; border-color:#2dd4bf; } .botcard.b { background:#33230c; border-color:#f59e0b; }
+  .botcard.winner { box-shadow:0 0 0 3px #fff inset; }
+  .botname { font-size:27px; font-weight:900; } .seat { font-size:12px; letter-spacing:2px; color:#c6d2f2; font-weight:800; }
+  .bid { font-size:50px; font-weight:900; line-height:1.05; }
+  .bid small { font-size:15px; color:#9fb0d8; font-weight:700; }
+  .invalid { color:#f87171; font-weight:800; } .valid { color:#4ade80; font-weight:800; }
+  .capbar { height:16px; background:#0b1020; border-radius:8px; overflow:hidden; margin:8px 0 4px; border:1px solid #3b4a7a; }
+  .capfill { height:100%; } .a .capfill { background:#2dd4bf; } .b .capfill { background:#f59e0b; }
+  .ordercard { background:#1c2747; border:2px dashed #5b6fa8; border-radius:14px; padding:14px 8px; text-align:center; }
+  .ordercard .big { font-size:44px; font-weight:900; } .ordercard div { font-size:14px; color:#c6d2f2; line-height:1.5; }
+  .scorebar { display:flex; justify-content:space-between; align-items:center; background:#0e1730; border-radius:12px; padding:7px 16px; margin:10px 0; font-size:20px; font-weight:800; }
+  .scorebar .num { font-size:36px; font-weight:900; }
+  .seedbar { display:flex; gap:22px; flex-wrap:wrap; align-items:center; background:#06231f; border:2px solid #2dd4bf; border-radius:12px; padding:10px 18px; margin-bottom:10px; }
+  .seedbar .k { font-size:12px; letter-spacing:2px; color:#7dd3c8; font-weight:800; }
+  .seedbar .v { font-family:Consolas, monospace; font-size:30px; font-weight:900; }
+  .seedbar.huge .v { font-size:48px; }
+  .why { font-size:16px; line-height:1.4; background:#0e1730; border-radius:10px; padding:9px 12px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:7px 8px; text-align:left; border-bottom:1px solid #2c3a66; }
+  th { color:#9fb0d8; font-size:12px; letter-spacing:1px; }
+  tr.current td { background:#24335f; font-weight:800; }
+  .dots { display:flex; gap:4px; flex-wrap:wrap; margin:10px 0; }
+  .dot { width:19px; height:19px; border-radius:6px; background:#24335f; color:#9fb0d8; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .dot.wonA { background:#2dd4bf; color:#06231f; } .dot.wonB { background:#f59e0b; color:#2a1800; }
+  .dot.none { background:#3a3f55; } .dot.now { outline:3px solid #fff; }
+  pre { background:#0b1020; border:1px solid #2c3a66; border-radius:10px; padding:14px; font-size:14px; line-height:1.55; overflow:auto; }
+  .pos { color:#4ade80; font-weight:900; } .neg { color:#f87171; font-weight:900; }
+  .muted { color:#9fb0d8; font-size:13px; line-height:1.5; }
+  input[type=range] { width:100%; }
+  .scroll { max-height:300px; overflow:auto; }
+  footer { padding:10px 22px; color:#7183ad; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">BOT<span>ARENA</span></div>
+  <div class="tag">Replayable sealed-bid duels for autonomous bots. Same seed + same bots = same log, every time.</div>
+  <nav id="tabs">
+    <button data-screen="arena" class="active">⚔ Arena</button>
+    <button data-screen="replay">↺ Replay</button>
+    <button data-screen="league">🏆 Leaderboard + Versions</button>
+    <button data-screen="developer">&lt;/&gt; Developer</button>
+  </nav>
+</header>
+<main>
+  <section id="screen-arena" class="screen active"></section>
+  <section id="screen-replay" class="screen"></section>
+  <section id="screen-league" class="screen"></section>
+  <section id="screen-developer" class="screen"></section>
+</main>
+<footer>Offline static app · no network, no sign-in, no money · 30 orders · capacity 24 · cost 3/unit · lowest valid bid wins · ties to Seat A · seats swap for playing 2</footer>
+<script src="./src/engine.js"></script>
+<script src="./src/bots.js"></script>
+<script src="./src/replay.js"></script>
+<script src="./src/leaderboard.js"></script>
+<script src="./src/app.js"></script>
+</body>
+</html>
